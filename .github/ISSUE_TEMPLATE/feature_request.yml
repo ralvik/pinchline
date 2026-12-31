@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new capability or enhancement
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What operational problem does this solve? Note that pinchline stays a pure OpenAI pass-through gateway without databases, multi-provider translation, or semantic caching.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include example TOML configuration or operator-visible behavior if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds or alternative designs you evaluated.

@@ -1,0 +1,14 @@
+target/
+fuzz/target/
+.git/
+.github/
+.claude/
+.agents/
+CLAUDE.md
+deploy/
+docs/
+scripts/
+tests/
+fuzz/
+*.md
+!README.md

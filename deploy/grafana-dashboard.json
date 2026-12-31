@@ -1,0 +1,251 @@
+{
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "10.0.0"
+    },
+    {
+      "type": "datasource",
+      "id": "prometheus",
+      "name": "Prometheus",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request Rate by Outcome",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": { "drawStyle": "line", "lineInterpolation": "linear", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(pinchline_requests_total{pool=~\"$pool\"}[$__rate_interval]))",
+          "legendFormat": "{{outcome}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "TTFT Latency (p50 / p95 / p99)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "lineInterpolation": "linear", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, pool) (rate(pinchline_ttft_seconds_bucket{pool=~\"$pool\"}[$__rate_interval])))",
+          "legendFormat": "p50 ({{pool}})",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, pool) (rate(pinchline_ttft_seconds_bucket{pool=~\"$pool\"}[$__rate_interval])))",
+          "legendFormat": "p95 ({{pool}})",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, pool) (rate(pinchline_ttft_seconds_bucket{pool=~\"$pool\"}[$__rate_interval])))",
+          "legendFormat": "p99 ({{pool}})",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "In-Flight Slots vs Capacity",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "pinchline_requests_in_flight{pool=~\"$pool\"}",
+          "legendFormat": "in_flight {{pool}}/{{upstream}}",
+          "refId": "A"
+        },
+        {
+          "expr": "pinchline_upstream_max_in_flight{pool=~\"$pool\"}",
+          "legendFormat": "max {{pool}}/{{upstream}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pool Queue Depth vs Max",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "pinchline_queue_depth{pool=~\"$pool\"}",
+          "legendFormat": "depth {{pool}}",
+          "refId": "A"
+        },
+        {
+          "expr": "pinchline_queue_max_depth{pool=~\"$pool\"}",
+          "legendFormat": "max {{pool}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Upstream Health & Ejections",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "pinchline_upstream_healthy{pool=~\"$pool\"}",
+          "legendFormat": "healthy {{pool}}/{{upstream}}",
+          "refId": "A"
+        },
+        {
+          "expr": "pinchline_upstream_suspect{pool=~\"$pool\"}",
+          "legendFormat": "suspect {{pool}}/{{upstream}}",
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (pool, upstream, reason) (increase(pinchline_upstream_ejections_total{pool=~\"$pool\"}[$__rate_interval]))",
+          "legendFormat": "ejections {{pool}}/{{upstream}} ({{reason}})",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Errors, Slow Readers & Body Budget",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": { "drawStyle": "line", "lineInterpolation": "linear", "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(pinchline_requests_total{pool=~\"$pool\",outcome!=\"completed\"}[$__rate_interval]))",
+          "legendFormat": "outcome={{outcome}}",
+          "refId": "A"
+        },
+        {
+          "expr": "pinchline_body_budget_used_bytes / pinchline_body_budget_limit_bytes",
+          "legendFormat": "body budget ratio",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(pinchline_log_lines_dropped_total[$__rate_interval])",
+          "legendFormat": "log lines dropped/s",
+          "refId": "C"
+        }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["pinchline", "llm", "inference"],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Prometheus",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {}
+      },
+      {
+        "name": "pool",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(pinchline_requests_in_flight, pool)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": { "text": "All", "value": "$__all" },
+        "refresh": 2
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Pinchline Overview",
+  "uid": "pinchline-overview",
+  "version": 1
+}

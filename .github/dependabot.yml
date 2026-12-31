@@ -1,0 +1,51 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    groups:
+      core-data-plane:
+        patterns:
+          - "tokio"
+          - "hyper"
+          - "hyper-util"
+          - "http"
+          - "http-body"
+          - "http-body-util"
+          - "bytes"
+          - "socket2"
+          - "arc-swap"
+      other-minor-and-patch:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "tokio"
+          - "hyper"
+          - "hyper-util"
+          - "http"
+          - "http-body"
+          - "http-body-util"
+          - "bytes"
+          - "socket2"
+          - "arc-swap"
+        update-types:
+          - "minor"
+          - "patch"

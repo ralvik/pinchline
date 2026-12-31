@@ -1,0 +1,62 @@
+# cargo-deny configuration for pinchline.
+# Run locally with: cargo deny check
+# TLS is rustls only: OpenSSL and native-tls are forbidden.
+
+[advisories]
+version = 2
+yanked = "deny"
+# Only direct dependencies fail the check when marked unmaintained: a transitive
+# crate flagged upstream must not break CI without any change in this repository.
+# Vulnerability advisories (always errors), licenses, bans and sources stay blocking.
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "Unicode-3.0",
+    # Unused until TLS is added: `BSD-3-Clause` is for subtle, `ISC` for ring and rustls-webpki.
+    "BSD-3-Clause",
+    "ISC",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+deny = [
+    # OpenSSL is strictly forbidden: TLS is rustls only.
+    { crate = "openssl" },
+    { crate = "openssl-sys" },
+    { crate = "native-tls" },
+    # The data plane is built directly on hyper 1.x: tower's limit and timeout layers stop at the
+    # response head and do not cover streaming bodies, and reqwest would take the upstream
+    # connection out of the request's own task.
+    { crate = "tower" },
+    { crate = "reqwest" },
+    # Deliberately absent: errors are typed with thiserror, futures and metrics are written by hand,
+    # and there is no Redis.
+    { crate = "anyhow" },
+    { crate = "tokio-util" },
+    { crate = "pin-project" },
+    { crate = "prometheus" },
+    { crate = "prometheus-client" },
+    { crate = "metrics" },
+    { crate = "metrics-exporter-prometheus" },
+    { crate = "redis" },
+    { crate = "fred" },
+    { crate = "deadpool-redis" },
+    { crate = "bb8-redis" },
+    # clap only via divan, the bench harness.
+    { crate = "clap", wrappers = ["divan"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

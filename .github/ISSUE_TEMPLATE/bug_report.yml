@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a defect in pinchline
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly, including expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide minimal steps, requests, or a test case.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pinchline version / commit
+      placeholder: e.g. v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, kernel version, deployment method (binary, Docker, systemd), and inference engine if relevant.
+      placeholder: e.g. Ubuntu 24.04 (Linux 6.8 x86_64), Docker, vLLM 0.35.0
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant configuration (redact secrets)
+      render: toml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or /metrics snippets
+      description: Never include prompts, completions, API keys, or PII.
+      render: text

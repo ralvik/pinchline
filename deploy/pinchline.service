@@ -1,0 +1,28 @@
+[Unit]
+Description=pinchline HTTP reverse proxy for self-hosted LLM inference engines
+Documentation=https://github.com/ralvik/pinchline
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/bin/pinchline --check-config /etc/pinchline/config.toml
+ExecStart=/usr/local/bin/pinchline --config /etc/pinchline/config.toml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=1s
+# Must exceed timeouts.drain (30s default) by at least 2s.
+TimeoutStopSec=32s
+# Needs at least 2 * max_connections + 256 (20256 with the default of 10000).
+LimitNOFILE=65536
+
+# Hardening
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

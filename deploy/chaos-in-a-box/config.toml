@@ -1,0 +1,27 @@
+# Fast-timer configuration for the no-GPU chaos-in-a-box demo.
+listen_addr  = "127.0.0.1:18000"
+admin_addr   = "127.0.0.1:19090"
+default_pool = "demo"
+
+[pools.demo]
+models          = ["demo-model"]
+upstreams       = ["http://127.0.0.1:18001", "http://127.0.0.1:18002"]
+max_in_flight   = 4
+max_queue_depth = 8
+queue_timeout   = "2s"
+
+[timeouts]
+connect            = "2s"
+ttft               = "10s"
+inter_token_idle   = "5s"
+request_total      = "30s"
+client_write_stall = "3s"
+client_idle        = "30s"
+request_body       = "10s"
+drain              = "5s"
+
+[health_check]
+mode      = "generate"
+interval  = "2s"
+timeout   = "1s"
+http_path = "/health"

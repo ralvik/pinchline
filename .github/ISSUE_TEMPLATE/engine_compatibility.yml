@@ -1,0 +1,42 @@
+name: Engine Compatibility Report
+description: Report behavior or issues with a specific inference engine version
+title: "[engine] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: engine
+    attributes:
+      label: Engine name and version
+      placeholder: e.g. vLLM 0.36.0, SGLang 1.0.0, llama.cpp b12855
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware and runtime
+      placeholder: e.g. 2x L40S, Docker, Linux 6.8 x86_64
+    validations:
+      required: true
+  - type: input
+    id: flags
+    attributes:
+      label: Key engine flags
+      placeholder: e.g. --max-num-seqs 64 --sse-keep-alive-interval 1
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Observed behavior
+      description: Describe cancellation, SSE keep-alive, response headers, health check, or framing behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Proxy configuration (redact secrets)
+      render: toml
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, /metrics, or real-engine-check.sh output
+      description: Never include prompts, completions, API keys, or PII.
+      render: text

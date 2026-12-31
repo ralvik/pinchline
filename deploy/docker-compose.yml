@@ -1,0 +1,25 @@
+services:
+  pinchline:
+    image: ghcr.io/ralvik/pinchline:0.1.0
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "8000:8000"
+      # Admin listener has no authentication: keep the host binding loopback-only or private.
+      # In Docker bridge networking, config.toml must set admin_addr = "0.0.0.0:9090" so Docker
+      # can forward host 127.0.0.1:9090 into the container, and upstreams must be container-reachable
+      # addresses rather than 127.0.0.1.
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./config.toml:/etc/pinchline/config.toml:ro
+    ulimits:
+      nofile:
+        soft: 20256
+        hard: 65536
+    # Must exceed timeouts.drain (30s default) by at least 2s so in-flight streams drain cleanly.
+    stop_grace_period: 32s
+    command: ["--config", "/etc/pinchline/config.toml"]

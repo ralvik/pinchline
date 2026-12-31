@@ -1,0 +1,50 @@
+# pinchline v0.1 example configuration.
+# Only `listen_addr` and one pool (with `max_in_flight`) are required. Every other value below is the built-in default.
+# Validate with: pinchline --check-config <path>
+
+listen_addr  = "0.0.0.0:8000"      # data plane, cleartext HTTP/1.1
+admin_addr   = "127.0.0.1:9090"    # /metrics, /healthz, /readyz (omit to disable)
+default_pool = "chat"              # pool for a missing or unknown `model` (omit to return 404)
+allowed_path_prefixes = ["/v1/"]   # engine-internal paths (/metrics, /health, /slots) are not relayed; ["/"] relays all
+
+# One pool per model family. Requests are routed by the `model` field of the JSON body.
+[pools.chat]
+models    = ["meta-llama/Llama-3.3-70B-Instruct"]
+upstreams = ["http://127.0.0.1:8001", "http://127.0.0.1:8002"]   # origin only: no path, no https
+max_in_flight   = 64     # REQUIRED, per upstream. Must not exceed the engine's real parallelism
+                         # (vLLM --max-num-seqs, llama.cpp --parallel): admission and health checks rely on it.
+max_queue_depth = 32     # per pool; 0 = shed immediately with 503 + Retry-After
+queue_timeout   = "2s"
+
+# [pools.embed]
+# models    = ["BAAI/bge-m3"]
+# upstreams = ["http://127.0.0.1:8003"]
+# max_in_flight = 32
+
+[timeouts]
+connect            = "2s"
+ttft               = "60s"     # dispatch to first streamed byte (stream: true)
+inter_token_idle   = "15s"     # max gap between SSE chunks
+request_total      = "300s"    # whole response, non-streaming requests
+client_write_stall = "15s"     # slow-reader eviction
+client_idle        = "120s"    # idle keep-alive and request-head read; keep it above client pool idle times
+request_body       = "30s"
+drain              = "30s"     # SIGTERM grace; give the orchestrator at least drain + 2s
+
+[limits]
+max_connections          = 10000
+max_header_bytes         = 16384
+max_body_bytes           = 10_485_760     # 10 MiB per request
+global_body_budget_bytes = 268_435_456    # 256 MiB across all buffered request bodies
+
+[health_check]
+mode      = "generate"   # "generate": one-token canary on idle upstreams | "http": GET http_path | "off"
+interval  = "10s"
+timeout   = "5s"
+http_path = "/health"    # used by "http", and by "generate" for pools without a model list
+# api_key_env = "VLLM_API_KEY"   # NAME of an environment variable holding the engine API key (never the key itself)
+
+# Per-pool override, e.g. for an embedding pool or SGLang's /health_generate:
+# [pools.embed.health_check]
+# canary_path = "/v1/embeddings"
+# canary_body = '{"model":"BAAI/bge-m3","input":"ping"}'

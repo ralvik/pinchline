@@ -1,0 +1,13 @@
+allow-unwrap-in-tests = true
+
+disallowed-types = [
+    { path = "tokio::sync::mpsc::UnboundedSender", reason = "Unbounded channels violate Bounded Memory & Slow-Reader Protection. Always use bounded channels." },
+    { path = "tokio::sync::mpsc::WeakUnboundedSender", reason = "Unbounded channels violate Bounded Memory & Slow-Reader Protection. Always use bounded channels." },
+    { path = "tokio::sync::mpsc::UnboundedReceiver", reason = "Unbounded channels violate Bounded Memory & Slow-Reader Protection. Always use bounded channels." },
+    { path = "std::sync::mpsc::Sender", reason = "std::sync::mpsc::channel is unbounded and violates Bounded Memory & Slow-Reader Protection. Use std::sync::mpsc::sync_channel or tokio::sync::mpsc::channel instead." },
+]
+
+disallowed-methods = [
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "Unbounded channels violate Bounded Memory & Slow-Reader Protection. Use tokio::sync::mpsc::channel(capacity) instead." },
+    { path = "std::sync::mpsc::channel", reason = "std::sync::mpsc::channel is unbounded and violates Bounded Memory & Slow-Reader Protection. Use std::sync::mpsc::sync_channel(bound) or tokio::sync::mpsc::channel(capacity) instead." },
+]

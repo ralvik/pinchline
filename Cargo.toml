@@ -1,0 +1,113 @@
+[package]
+name = "pinchline"
+version = "0.1.0"
+edition = "2024"
+description = "Lightweight single-binary HTTP reverse proxy for OpenAI-compatible self-hosted LLM inference engines"
+license = "Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/ralvik/pinchline"
+keywords = ["llm", "proxy", "reverse-proxy", "openai", "sse"]
+categories = ["web-programming::http-server", "network-programming"]
+rust-version = "1.98.0"
+
+[dependencies]
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time", "sync", "signal", "fs", "net"] }
+hyper = { version = "1.13.1", default-features = false, features = ["http1", "server", "client"] }
+hyper-util = { version = "0.1.21", default-features = false, features = ["tokio", "http1", "server-graceful"] }
+http-body = "1.1"
+http-body-util = "0.1.5"
+socket2 = { version = "0.6.5", features = ["all"] }
+rlimit = "0.12"
+mimalloc = "0.1.52"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "json"] }
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+toml = { version = "1.2", default-features = false, features = ["std", "serde", "parse"] }
+http = "1.5"
+bytes = "1.12"
+serde_json = "1.0"
+arc-swap = "1.9.5"
+
+[dev-dependencies]
+divan = "0.1.21"
+proptest = "1.12.0"
+tokio = { version = "1.54.1", features = ["io-util", "test-util"] }
+
+[lints.rust]
+unsafe_code = "deny"
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+# `fuzzing` is set by `cargo fuzz`, to open to the fuzz targets what is otherwise private.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+unused_lifetimes = "warn"
+
+[lints.clippy]
+cargo = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+
+# A panic must say what went wrong: `expect` or `panic!` with a message is allowed, a bare
+# `unwrap` is not.
+unwrap_used = "deny"
+todo = "deny"
+unimplemented = "deny"
+await_holding_lock = "deny"
+dbg_macro = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+
+# Additional lints are from the `restriction` and `nursery` group that prevent specific
+# constructs being used in source code in order to drive up consistency,
+# quality, and brevity
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
+semicolon_outside_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
+too_long_first_doc_paragraph = "warn"
+
+# Define custom opt outs here
+# Runtime proc-macros use syn 3 while dev-dependency divan-macros still uses syn 2;
+# the split is in transitive crates we do not control.
+multiple_crate_versions = "allow"
+
+# May cause issues with structured logging otherwise.
+literal_string_with_formatting_args = "allow"
+
+[[bench]]
+name = "probe"
+harness = false
+
+# The whole program is optimised as one unit: a slower build for a smaller binary. Unwinding stays,
+# because a panic drains the process before it exits.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[profile.bench]
+debug = 1

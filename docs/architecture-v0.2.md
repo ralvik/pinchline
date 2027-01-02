@@ -333,7 +333,7 @@ Placing the stall wrapper **below** TLS keeps v0.1 §5.2 true as written:
 
 Above TLS was rejected: tokio-rustls reports `Pending` only when no plaintext was accepted, so with 64 KiB of rustls buffer the stall clock would arm late and count the wrong bytes, and the eviction rate of v0.1 §5.2 would change by an unmeasured amount.
 
-Chaos scenario 2 (slow reader) and the 25 MiB at 1 MB/s non-eviction test are re-run over TLS in M13. M13 also measures the threshold band of v0.1 §5.2 over TLS, on Linux, next to a cleartext run with the same tool. Only the figures of the 10k soak are left to M25.
+Chaos scenario 2 (slow reader) and the 25 MiB at 1 MB/s non-eviction test are re-run over TLS in M13. The threshold band of v0.1 §5.2 over TLS is measured in M25, on Linux, next to a cleartext run with the same tool.
 
 ### 6.3 Handshake bound
 
@@ -571,7 +571,7 @@ New `outcome` values: `unauthorized` (`401`) and `shed_client_cap` (`429`). Reje
 
 ## 12. Testing (additions to v0.1 §9)
 
-- **TLS integration:** in-process proxy with a test certificate generated at test time (a dev-dependency, §16) and a rustls client; every v0.1 relay, timeout and cancellation test that matters for transport runs once over TLS (unary, SSE, header hold, chaos 1).
+- **TLS integration:** in-process proxy with a test certificate generated at test time (a dev-dependency, §16) and a rustls client; every v0.1 relay and cancellation test that matters for transport runs once over TLS (unary, SSE, and chaos 1, whose phases include the header hold).
 - **Stall wrapper over TLS:** chaos 2 and the 25 MiB at 1 MB/s non-eviction test re-run with the stall wrapper below TLS; the `close_notify` write is bounded by `client_write_stall`.
 - **Library guards:** tests that fail when a dependency upgrade changes what D19, §6.2 and §6.4 rely on: the TLS write returns `Pending` only when no plaintext was accepted; shutdown writes `close_notify` through the inner write; rustls buffers at most 64 KiB of outgoing data; dropping an accept future closes the socket; a drain registration that is not watching a connection yet keeps the drain waiting, and one that starts to watch after the signal still closes its connection.
 - **Auth unit tests:** header forms, prefix and length rejection before hashing, digest table construction and duplicate rejection, `Debug` without keys, `keygen` output parses back.
@@ -603,7 +603,7 @@ Milestones continue from `v0.1.0`: each milestone has a scoped design/test plan,
 | **M22** Request id | `request_id_header` in both directions and in proxy replies, assigned at step 2 of §3.5, with the M21 findings on how each engine treats the header. | The id is forwarded upstream and returned to the client; a client-supplied id is replaced; a client that names the header in `Connection` does not remove it; proxy-generated errors (including `401` and `429`) carry it; a target-check rejection carries none; with no `request_id_header` no header is added; reserved names are refused at load. |
 | **M23** HTTPS upstreams *(hard unit)* | Upstream transport plain or TLS over `UpstreamIo` (D26), handshake inside `connect`, TLS connect failure with its own ejection series and reason `tls`, `upstream_ca_file`, checks over TLS. | An `https` upstream relays byte-exact; an aborted exchange resets the TCP connection; an early response is relayed through upstream TLS; the handshake counts against the `connect` deadline; three consecutive TLS failures eject with reason `tls`; a wrong CA on every upstream ends in fail-static, not an empty pool; a TLS failure in a health check counts as a failed check; a reload that changes only the scheme of an upstream applies to the next request and the next check, and keeps its health and its counts; the request-body reservation is bounded by the rustls buffer. |
 | **M24** Affinity *(hard unit; only if M21 passes)* | The smallest form of §7.3. | Criteria set in the M24 plan from the M21 findings; at least: preferred upstream honoured within slack, the pick of §7.6 outside it, waiters take any slot, affinity header stripped. |
-| **M25** Soak with TLS and added latency | 10k-stream soak over TLS (both sides where configured), per-stream memory with rustls, handshake CPU on the relay threads (§6.3), fd count. The latency the proxy adds: the same load sent straight to the engine and through the proxy, cleartext and over TLS, comparing time to first token, gap between chunks and unary duration at p50 and p99, on an engine with fixed response times and with load below `max_in_flight`, so that neither the engine nor the proxy's queue is what is measured. | Measured numbers recorded in §6.3, §6.4 and §14, with commit, hardware and command, and no raw captures in the repository; placeholders removed; the handshake mitigation of §6.3 adopted only if the measurement shows a need, after this document is revised. |
+| **M25** Soak with TLS and added latency | 10k-stream soak over TLS (both sides where configured), per-stream memory with rustls, handshake CPU on the relay threads (§6.3), fd count. The latency the proxy adds: the same load sent straight to the engine and through the proxy, cleartext and over TLS, comparing time to first token, gap between chunks and unary duration at p50 and p99, on an engine with fixed response times and with load below `max_in_flight`, so that neither the engine nor the proxy's queue is what is measured. The eviction band of v0.1 §5.2 over TLS, beside a cleartext run with the same tool. | Measured numbers recorded in §6.2, §6.3, §6.4 and §14, with commit, hardware and command, and no raw captures in the repository; placeholders removed; the handshake mitigation of §6.3 adopted only if the measurement shows a need, after this document is revised. |
 
 ---
 
@@ -638,7 +638,7 @@ Only the facts that bear on the decisions above are kept; numbers are stable ref
 - `x509-parser` and its transitive dependencies pass `cargo deny check` and build on the MSRV; if not, M14 uses the fallback of §13 (M14).
 - What SGLang and llama.cpp do with the body field `session_id`: use, ignore or refuse it (M21).
 - The CPU cost of handshakes on the threads that relay tokens, and whether it calls for the mitigation of §6.3 (M25).
-- Any number in §6.3 and §6.4, prototype figures included (M25).
+- Any number in §6.3 and §6.4, prototype figures included, and the eviction band over TLS (§6.2) (M25).
 
 ### 14.3 Known limitations accepted for v0.2
 
@@ -681,9 +681,9 @@ Chosen crates, each conditional on `cargo deny check` and the MSRV job before th
 | Crate | Used for | From |
 | --- | --- | --- |
 | `rustls` (`default-features = false`, `aws_lc_rs`, `std`, `tls12`) | TLS both sides; PEM parsing through its re-export `rustls::pki_types` (D25) | M13 |
-| `tokio-rustls` (`default-features = false`, `aws_lc_rs`, `tls12`) | Async TLS streams | M13 |
+| `tokio-rustls` (`default-features = false`) | Async TLS streams | M13 |
 | `x509-parser` | Leaf `notAfter` for the expiry gauge and the expired-certificate check of §3.2; an established parser over a hand-written one (matching v0.1's `serde_json` body probe); never takes part in certificate validation, which stays with rustls | M14 |
 | `aws-lc-rs` | SHA-256 for client keys, random keys for `keygen`; already in the tree through rustls | M15 |
-| `rcgen` (dev-dependency, candidate) | Test certificates generated at test time (§12) | M13 |
+| `rcgen` and `pem` (dev-dependencies) | Test certificates and keys made at test time (§12) | M13 |
 
 Deliberately absent: `rustls-pemfile` (unmaintained), `ring` (its rustls provider is deprecated, D24), `sha2` and `rand` (covered by `aws-lc-rs`), `webpki-roots` and `rustls-native-certs` (no built-in or system roots for upstreams), OpenSSL.
